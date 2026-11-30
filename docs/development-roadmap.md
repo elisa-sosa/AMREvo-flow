@@ -37,6 +37,17 @@ deliberately still pending.
 
 ## 3. Status, reporting and phylogeny
 
+- [x] Separate Python tables, technical MultiQC, and R/renv PNG processes.
+- [x] Independent reporting lockfile and synthetic cohort/tree tests.
+- [x] Reuse Figure 7 stacked counts and established ST colours.
+- [x] Early R dependency/PNG gate and post-GEMSWEEP plot refresh.
+- [x] Local Nextflow 25.04.6 no-reads run with all nine R PNGs and snapshots;
+      separate synthetic GEMSWEEP finalization updates tables and regenerates
+      R plots. These checks did not run biological tools or submit Slurm jobs.
+- [ ] Verify `rstudio/4.4.2`, restore the lockfile, and run the functional
+      reporting/MultiQC preflight on the cluster.
+- [ ] Complete the pilot after the reporting runtime is verified.
+
 - [x] Canonical cohort and per-sample status tables.
 - [x] Required operational/QC/Figure 6/Figure 7 PNGs.
 - [x] Current plus dated snapshot layout; no Quarto website publication.

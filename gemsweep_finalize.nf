@@ -1,5 +1,7 @@
 nextflow.enable.dsl = 2
 
+include { PLOT_COHORT } from './modules/reporting'
+
 
 def requiredParameter(String name, value) {
     if (value == null || value.toString().trim() == '') {
@@ -10,7 +12,6 @@ def requiredParameter(String name, value) {
 process FINALIZE_GEMSWEEP {
     tag params.run_id
     label 'reporting'
-    container params.reporting_image
 
     input:
     path manifest
@@ -22,8 +23,10 @@ process FINALIZE_GEMSWEEP {
     val run_id
 
     output:
-    path 'gemsweep_finalize.done'
-    path 'run_summary.txt'
+    path 'gemsweep_finalize.done', emit: done
+    path 'run_summary.txt', emit: summary
+    path 'sample_status.tsv', emit: status
+    path 'software_versions.tsv', emit: versions
 
     shell:
     '''
@@ -37,6 +40,8 @@ process FINALIZE_GEMSWEEP {
       --commit d06885f \
       --run-id "!{run_id}"
     cp "!{results_root}/cohort/current/run_summary.txt" run_summary.txt
+    cp "!{results_root}/cohort/current/sample_status.tsv" sample_status.tsv
+    cp "!{results_root}/cohort/current/software_versions.tsv" software_versions.tsv
     touch gemsweep_finalize.done
     '''
 }
@@ -58,5 +63,9 @@ workflow {
         file(params.ref_groups, checkIfExists: true),
         params.run_id,
     )
-    FINALIZE_GEMSWEEP.out.run_summary.view { summary -> summary.text }
+    FINALIZE_GEMSWEEP.out.summary.view { summary -> summary.text }
+    if (params.render_plots) {
+        PLOT_COHORT(FINALIZE_GEMSWEEP.out.status, FINALIZE_GEMSWEEP.out.versions,
+            file("${projectDir}/renv.lock", checkIfExists: true), resultsRoot, params.run_id)
+    }
 }

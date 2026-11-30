@@ -57,6 +57,12 @@ continues and FAIL requires a reviewed override.
 
 ### Cohort products
 
+- R/renv now renders cohort and ape tree PNGs; Python handles canonical tables
+  and provenance, and the shared MultiQC container handles technical QC.
+- Synthetic PNG/count tests are implemented, including 1,733 isolates and
+  25 patients. Restore the R environment and run `bin/check_reporting.sh` on
+  the cluster before resuming the pilot; see `docs/reporting-runtime.md`.
+
 - One canonical `sample_status.tsv`, terminal `run_summary.txt`, technical
   MultiQC report, cohort software table and PNG dashboard.
 - Compact snapshots retain normalized manifests, input checksums, run

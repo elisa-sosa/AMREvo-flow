@@ -1,7 +1,6 @@
 process PREPARE_PHYLOGENY {
     tag 'current-ecoli-cohort'
     label 'reporting'
-    container params.reporting_image
     errorStrategy 'finish'
 
     publishDir "${params.outdir}/cohort/current/phylogeny", mode: 'copy', overwrite: true
@@ -107,8 +106,7 @@ process GUBBINS_GROUP {
 
 process PLOT_PHYLOGENY {
     tag "${group_id}"
-    label 'reporting'
-    container params.reporting_image
+    label 'r_plotting'
     errorStrategy 'finish'
 
     publishDir { "${params.outdir}/cohort/current/plots/trees" },
@@ -119,12 +117,17 @@ process PLOT_PHYLOGENY {
     input:
     tuple val(group_id), path(tree)
     val run_id
+    path r_lock
 
     output:
     path "${group_id}.tree.png", emit: plot
+    path "${group_id}.r_sessionInfo.txt", emit: session
 
     shell:
     '''
-    plot_tree.py --tree "!{tree}" --output "!{group_id}.tree.png" --title "AMREvo !{group_id}"
+    Rscript --vanilla "!{projectDir}/bin/plot_tree.R" \
+      --project "!{projectDir}" --tree "!{tree}" \
+      --output "!{group_id}.tree.png" --title "AMREvo !{group_id}" \
+      --session-output "!{group_id}.r_sessionInfo.txt"
     '''
 }

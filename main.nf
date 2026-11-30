@@ -5,6 +5,7 @@ include { ISOLATES } from './subworkflows/isolates'
 include { SWEEPS } from './subworkflows/sweeps'
 include { REPORTING } from './subworkflows/reporting'
 include { PHYLOGENY } from './subworkflows/phylogeny'
+include { PREFLIGHT_R_REPORTING } from './modules/reporting'
 
 
 def requiredParameter(String name, value) {
@@ -120,7 +121,6 @@ Example validation-only run:
         mlst: params.mlst_image,
         amrfinder: params.amrfinder_image,
         ktypr: params.ktypr_image,
-        reporting: params.reporting_image,
         gemsweep_commit: params.gemsweep_commit,
         gemsweep_index: params.gemsweep_index,
         gemsweep_ref_groups: params.gemsweep_ref_groups,
@@ -131,6 +131,9 @@ Example validation-only run:
     def configurationB64 = groovy.json.JsonOutput.toJson([
         parameters: parameterConfig,
         software_and_databases: softwareConfig,
+        reporting: [runtime: 'R + renv', module: params.r_module,
+                    lock_sha256: java.security.MessageDigest.getInstance('SHA-256')
+                        .digest(file("${projectDir}/renv.lock").bytes).encodeHex().toString()],
     ]).getBytes('UTF-8').encodeBase64().toString()
 
     def validationEntries = []
@@ -159,6 +162,11 @@ Example validation-only run:
     }
 
     validationInputs = channel.fromList(validationEntries)
+    if (params.render_plots && !params.validate_only) {
+        PREFLIGHT_R_REPORTING(file("${projectDir}/renv.lock", checkIfExists: true))
+        validationInputs = validationInputs.combine(PREFLIGHT_R_REPORTING.out.ready)
+            .map { sampleClass, samples, units, _ready -> tuple(sampleClass, samples, units) }
+    }
     overrideFile = params.qc_overrides \
         ? file(params.qc_overrides, checkIfExists: true) \
         : file("${projectDir}/assets/no_overrides.tsv", checkIfExists: true)

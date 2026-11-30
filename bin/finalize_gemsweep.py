@@ -11,7 +11,7 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
-from build_reports import TERMINAL_ORDER, collect_cohort_versions, render_plots, write_tsv
+from build_reports import TERMINAL_ORDER, collect_cohort_versions, write_tsv
 from completion_state import atomic_json, build_record, snapshot_paths
 
 
@@ -160,7 +160,6 @@ def main() -> int:
         handle.write(f"STATUS_TABLE\t{status_path.resolve()}\n")
         handle.write(f"PLOTS\t{(args.results_root / 'cohort/current/plots').resolve()}\n")
         handle.write(f"DASHBOARD\t{(args.results_root / 'cohort/current/plots/pipeline_status.png').resolve()}\n")
-    render_plots(cohort_rows, args.results_root / "cohort" / "current" / "plots")
     cohort_versions = args.results_root / "cohort" / "current" / "software_versions.tsv"
     collect_cohort_versions(args.results_root, cohort_versions)
 
@@ -169,10 +168,6 @@ def main() -> int:
     shutil.copy2(status_path, snapshot / "sample_status.tsv")
     shutil.copy2(summary, snapshot / "run_summary.txt")
     shutil.copy2(cohort_versions, snapshot / "software_versions.tsv")
-    plots = snapshot / "plots"
-    if plots.exists():
-        shutil.rmtree(plots)
-    shutil.copytree(args.results_root / "cohort" / "current" / "plots", plots)
     print(f"Validated {len(completed)} PROVISIONAL_GEMSWEEP samples")
     return 0
 

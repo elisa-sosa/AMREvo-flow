@@ -25,11 +25,16 @@ workflow PHYLOGENY {
         .groupTuple()
     SNIPPY_CORE_GROUP(grouped)
     GUBBINS_GROUP(SNIPPY_CORE_GROUP.out.alignment)
-    PLOT_PHYLOGENY(GUBBINS_GROUP.out.tree, run_id)
+    tree_plots = channel.empty()
+    if (params.render_plots) {
+        PLOT_PHYLOGENY(GUBBINS_GROUP.out.tree, run_id,
+            file("${projectDir}/renv.lock", checkIfExists: true))
+        tree_plots = PLOT_PHYLOGENY.out.plot
+    }
 
     emit:
     references = PREPARE_PHYLOGENY.out.references
     initial_status = PREPARE_PHYLOGENY.out.group_status
     final_status = GUBBINS_GROUP.out.status
-    plots = PLOT_PHYLOGENY.out.plot
+    plots = tree_plots
 }

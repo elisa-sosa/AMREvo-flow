@@ -31,10 +31,11 @@ for file in \
   inputs/pilot.isolates.read_units.local.tsv \
   inputs/pilot.sweeps.samples.local.tsv \
   inputs/pilot.sweeps.read_units.local.tsv \
-  containers/images/ktypr_1.0.1_b2e492530d53.sif \
-  containers/images/reporting_multiqc-1.33_matplotlib-3.11.2_procps.sif; do
+  containers/images/ktypr_1.0.1_b2e492530d53.sif; do
   [[ -s "$file" ]] || { echo "ERROR: Required pilot file missing or empty: $file" >&2; exit 2; }
 done
+
+[[ -s renv.lock ]] || { echo 'ERROR: Reporting renv.lock is missing' >&2; exit 2; }
 
 [[ -d vendor/gemsweep/checkout/.git ]] || {
   echo "ERROR: GEMSWEEP checkout missing. Run bin/bootstrap_gemsweep.sh first." >&2

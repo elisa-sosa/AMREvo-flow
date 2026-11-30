@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the canonical AMREvoFlow status table, summaries and PNG dashboard."""
+"""Build canonical AMREvoFlow tables and provenance; R renders the PNGs."""
 
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--snapshot-dir", required=True, type=Path)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--configuration-base64", required=True)
-    parser.add_argument("--no-plots", action="store_true")
+    # Retained for existing recovery commands; tables never render plots now.
+    parser.add_argument("--no-plots", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
@@ -312,140 +313,6 @@ def create_final_record(row: dict[str, str], sample_dir: Path, status: str, run_
     atomic_json(sample_dir / "FINAL_COMPLETE.json", record)
 
 
-def no_data(ax: Any, title: str) -> None:
-    ax.text(0.5, 0.5, "No eligible data", ha="center", va="center", transform=ax.transAxes)
-    ax.set_title(title)
-    ax.set_axis_off()
-
-
-def render_plots(rows: list[dict[str, str]], plot_dir: Path) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    plot_dir.mkdir(parents=True, exist_ok=True)
-    palette = plt.get_cmap("tab20")
-
-    def bar_counts(path: str, title: str, labels: Iterable[str], color: str = "#3b82f6") -> None:
-        counts = Counter(labels)
-        fig, ax = plt.subplots(figsize=(11, 6))
-        if counts:
-            names, values = zip(*sorted(counts.items(), key=lambda item: (-item[1], item[0])))
-            ax.bar(range(len(names)), values, color=color)
-            ax.set_xticks(range(len(names)), names, rotation=45, ha="right")
-            ax.set_ylabel("Samples")
-            ax.set_title(title)
-            for index, value in enumerate(values):
-                ax.text(index, value, str(value), ha="center", va="bottom", fontsize=8)
-        else:
-            no_data(ax, title)
-        fig.tight_layout()
-        fig.savefig(plot_dir / path, dpi=180)
-        plt.close(fig)
-
-    bar_counts("pipeline_status.png", "Samples by current pipeline status", (row["status"] for row in rows))
-    bar_counts("availability.png", "Approved read availability", (row["availability"] for row in rows), "#10b981")
-    operational = [row["status"] for row in rows if row["status"] not in {"COMPLETED", "NON_ECOLI_COMPLETE"}]
-    operational.extend(
-        "RETRIED_PREVIOUS_FAILURE"
-        for row in rows
-        if row.get("retried_previous_failure") == "true"
-    )
-    bar_counts(
-        "pending_blocked_failed_retried_skipped.png",
-        "Pending, blocked, failed, retried and reused samples",
-        operational,
-        "#f59e0b",
-    )
-
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-    metric_specs = (("ont_bases", "ONT total bases"), ("ont_n50", "ONT read N50"), ("ont_mean_q", "ONT mean Q-score"))
-    for ax, (field, title) in zip(axes, metric_specs):
-        values = [float(row[field]) for row in rows if row.get(field)]
-        if values:
-            ax.hist(values, bins=min(30, max(5, len(values) // 5)), color="#6366f1")
-            ax.set_title(title)
-        else:
-            no_data(ax, title)
-    fig.tight_layout()
-    fig.savefig(plot_dir / "qc_distributions_failures.png", dpi=180)
-    plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    points = [(float(row["completeness"]), float(row["contamination"]), row["status"]) for row in rows if row.get("completeness") and row.get("contamination")]
-    if points:
-        for status in sorted({point[2] for point in points}):
-            selected = [point for point in points if point[2] == status]
-            ax.scatter([point[0] for point in selected], [point[1] for point in selected], label=status, alpha=0.75)
-        ax.axvline(95, color="grey", linestyle="--", linewidth=1)
-        ax.axvline(99, color="grey", linestyle=":", linewidth=1)
-        ax.axhline(1, color="grey", linestyle=":", linewidth=1)
-        ax.axhline(5, color="grey", linestyle="--", linewidth=1)
-        ax.set_xlabel("CheckM2 completeness (%)")
-        ax.set_ylabel("CheckM2 contamination (%)")
-        ax.legend(fontsize=7)
-        ax.set_title("Hybrid assembly quality")
-    else:
-        no_data(ax, "Hybrid assembly quality")
-    fig.tight_layout()
-    fig.savefig(plot_dir / "assembly_quality.png", dpi=180)
-    plt.close(fig)
-
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    contiguity_specs = (("assembly_n50", "Assembly N50 (bp)"), ("assembly_contigs", "Assembly contig count"))
-    for ax, (field, title) in zip(axes, contiguity_specs):
-        values = [float(row[field].replace(",", "")) for row in rows if row.get(field)]
-        if values:
-            ax.hist(values, bins=min(30, max(5, len(values) // 5)), color="#2563eb")
-            ax.set_title(title)
-            ax.set_ylabel("Samples")
-        else:
-            no_data(ax, title)
-    fig.tight_layout()
-    fig.savefig(plot_dir / "assembly_contiguity.png", dpi=180)
-    plt.close(fig)
-
-    species_st = [f"{row.get('species') or 'unresolved'} | ST{row.get('sequence_type') or 'NA'}" for row in rows if row.get("species") or row.get("sequence_type")]
-    bar_counts("species_st_summary.png", "GTDB species and Achtman sequence types", species_st, "#8b5cf6")
-
-    st_rows = [row for row in rows if row.get("sequence_type")]
-    bar_counts(
-        "figure6_hybrid_st_frequencies.png",
-        "Figure 6. Achtman sequence-type frequencies among hybrid assemblies",
-        (f"ST{row['sequence_type']}" for row in st_rows),
-        "#0f766e",
-    )
-
-    fig, ax = plt.subplots(figsize=(max(12, len({row['timepoint'] for row in st_rows}) * 1.2), max(5, len({row['patient_id'] for row in st_rows}) * 0.45)))
-    if st_rows:
-        patients = sorted({row["patient_id"] for row in st_rows})
-        timepoints = sorted({row["timepoint"] for row in st_rows})
-        sts = sorted({row["sequence_type"] for row in st_rows})
-        colors = {st: palette(index % 20) for index, st in enumerate(sts)}
-        grouped: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
-        for row in sorted(st_rows, key=lambda item: item["sample_id"]):
-            grouped[(row["patient_id"], row["timepoint"])].append(row)
-        for y, patient in enumerate(patients):
-            for x, timepoint in enumerate(timepoints):
-                for slot, row in enumerate(grouped[(patient, timepoint)][:10]):
-                    x_offset = (slot % 5 - 2) * 0.10
-                    y_offset = (slot // 5 - 0.5) * 0.20
-                    ax.scatter(x + x_offset, y + y_offset, s=45, color=colors[row["sequence_type"]], edgecolor="black", linewidth=0.2)
-        ax.set_xticks(range(len(timepoints)), timepoints, rotation=45, ha="right")
-        ax.set_yticks(range(len(patients)), patients)
-        ax.set_xlabel("Timepoint")
-        ax.set_ylabel("Patient")
-        ax.set_title("Figure 7. Condensed longitudinal Achtman-ST composition (up to 10 isolates/timepoint)")
-        handles = [plt.Line2D([0], [0], marker="o", linestyle="", color=colors[st], label=f"ST{st}") for st in sts[:20]]
-        ax.legend(handles=handles, bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=7)
-        ax.grid(axis="x", color="#e5e7eb", linewidth=0.5)
-    else:
-        no_data(ax, "Figure 7. Condensed longitudinal Achtman-ST composition")
-    fig.tight_layout()
-    fig.savefig(plot_dir / "figure7_longitudinal_st_composition.png", dpi=180)
-    plt.close(fig)
-
-
 def main() -> int:
     args = parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -472,6 +339,7 @@ def main() -> int:
         gtdb = stages.get("GTDBTK", {})
         checkm2 = stages.get("ASSEMBLY_QC", {})
         ont = stages.get("ONT_QC", {})
+        illumina = stages.get("ILLUMINA_QC", stages.get("SWEEP_ILLUMINA_QC", {}))
         quast = quast_by_sample.get(sample_id, {})
         retry = row["prior_status"] in {
             "ILLUMINA_FACILITY_RERUN_PENDING", "BLOCKED_ONT_QC", "BLOCKED_ASSEMBLY_QC", "PROCESS_FAILURE"
@@ -481,12 +349,16 @@ def main() -> int:
             "patient_id": row["patient_id"],
             "timepoint": row["timepoint"],
             "material": row["material"],
+            "active": row["active"],
             "agar_type": row["agar_type"],
             "availability": availability_label,
             "facility_qc_status": row["facility_qc_status"],
-            "illumina_qc": stages.get("ILLUMINA_QC", stages.get("SWEEP_ILLUMINA_QC", {})).get("status", ""),
+            "illumina_qc": illumina.get("status", ""),
+            "illumina_survival_pct": illumina.get("paired_survival_pct", ""),
+            "illumina_metric_flag": illumina.get("metric_flag", ""),
             "ont_qc": ont.get("status", ""),
             "assembly_qc": checkm2.get("status", ""),
+            "assembly_qc_override": row["assembly_qc_override"],
             "completeness": checkm2.get("completeness", ""),
             "contamination": checkm2.get("contamination", ""),
             "assembly_contigs": quast.get("assembly_contigs", ""),
@@ -558,13 +430,6 @@ def main() -> int:
     for source in provenance.iterdir():
         if source.is_file():
             shutil.copy2(source, snapshot_provenance / source.name)
-    if not args.no_plots:
-        render_plots(output_rows, args.output_dir / "plots")
-        snapshot_plots = args.snapshot_dir / "plots"
-        if snapshot_plots.exists():
-            shutil.rmtree(snapshot_plots)
-        shutil.copytree(args.output_dir / "plots", snapshot_plots)
-
     print(summary_path.read_text(), end="")
     # Per-sample finalization problems are represented as PROCESS_FAILURE rows;
     # preserving the canonical report is more useful than discarding it.

@@ -49,6 +49,11 @@ and inspection predictable. `current/` is the durable view for day-to-day use;
 dated snapshots retain the normalized manifests, checksums, configuration,
 status, provenance, software table, and PNGs used for that report.
 
+Cohort PNGs are rendered by R, and tree PNGs by ape. R package versions join
+the cohort software table; `provenance/r_reporting_session.txt` records the
+session and lockfile checksum. Tree session files accompany their PNGs.
+The separate sweep finalizer refreshes the R figures after GEMSWEEP completes.
+
 Raw reads are never copied into this tree. If approved inputs change, the old
 derived sample result is moved under that sample's checksum-derived `history/`
 location before replacement results are published. Git ignores the entire

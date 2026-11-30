@@ -1,0 +1,20 @@
+#!/usr/bin/env Rscript
+script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
+script <- gsub("~+~", " ", script, fixed = TRUE)
+source(file.path(dirname(normalizePath(script)), "reporting_helpers.R"))
+args <- reporting_args()
+project <- required_arg(args, "project")
+load_reporting_runtime(project, isTRUE(args[["use-system-library"]]))
+tree <- ape::read.tree(required_arg(args, "tree"))
+if (is.null(tree) || !inherits(tree, "phylo") || length(tree$tip.label) < 2) stop("Expected a Newick tree with at least two tips")
+output <- required_arg(args, "output")
+dir.create(dirname(output), recursive = TRUE, showWarnings = FALSE)
+open_reporting_png(output, width = 12, height = max(4, length(tree$tip.label) * .16))
+par(mar = c(3, 1, 3, 1))
+ape::plot.phylo(tree, type = "phylogram", cex = .65,
+                 use.edge.length = !is.null(tree$edge.length) && any(tree$edge.length > 0),
+                 main = required_arg(args, "title"))
+if (!is.null(tree$edge.length) && any(tree$edge.length > 0)) ape::add.scale.bar()
+invisible(dev.off())
+record_reporting_session(required_arg(args, "session-output"), project)
+cat("TREE_PNG_OK\n")

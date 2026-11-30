@@ -1,0 +1,7 @@
+sample_id	patient_id	timepoint	material	active	availability	facility_qc_status	illumina_qc	illumina_survival_pct	illumina_metric_flag	ont_qc	assembly_qc	completeness	contamination	assembly_n50	assembly_contigs	ont_bases	ont_n50	ont_mean_q	species	sequence_type	status	retried_previous_failure
+SYNTHETIC-A	SYNTHETIC-P01	-1	isolate	true	BOTH	accepted	PASS	82	STRONG_REVIEW	PASS	PASS	99.8	0.1	4700000	4	10000000	5000	14	Escherichia coli	10	SKIPPED_COMPLETE	false
+SYNTHETIC-B	SYNTHETIC-P01	1	isolate	true	ILLUMINA_ONLY	accepted	PASS	98	GOOD												WAITING_FOR_ONT	false
+SYNTHETIC-C	SYNTHETIC-P02	2	isolate	true	ONT_ONLY					FAIL						4000000	900	8			BLOCKED_ONT_QC	true
+SYNTHETIC-D	SYNTHETIC-P02	10	isolate	true	BOTH	accepted	PASS	97	GOOD	PASS	WARN	97.8	2	1500000	10	10000000	3000	13	Escherichia coli	69	COMPLETED	false
+SYNTHETIC-E	SYNTHETIC-P03	-1	isolate	true	NEITHER																WAITING_FOR_READS	false
+SYNTHETIC-SWEEP	SYNTHETIC-P01	1	sweep	true	ILLUMINA_ONLY	accepted	PASS		NOT_AVAILABLE												READY_FOR_GEMSWEEP	false

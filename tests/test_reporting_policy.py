@@ -137,7 +137,6 @@ class ReportArtifactTests(unittest.TestCase):
                 "--snapshot-dir", str(snapshot),
                 "--run-id", "test-run",
                 "--configuration-base64", configuration,
-                "--no-plots",
             ], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("RETRIED_PREVIOUS_FAILURE\t1", (output / "run_summary.txt").read_text())
@@ -145,6 +144,7 @@ class ReportArtifactTests(unittest.TestCase):
             self.assertTrue((snapshot / "manifests" / resolved.name).is_file())
             self.assertTrue((snapshot / "provenance" / "run_configuration.json").is_file())
             self.assertTrue((snapshot / "provenance" / "isolate.input_checksums.tsv").is_file())
+            self.assertFalse((output / "plots").exists())
 
 
 if __name__ == "__main__":

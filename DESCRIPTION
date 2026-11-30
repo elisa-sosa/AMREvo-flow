@@ -1,0 +1,11 @@
+Package: amrevoflow.reporting
+Title: Locked Plotting Dependencies for AMREvoFlow
+Version: 0.1.0
+Description: Standalone plotting runtime for the production sequencing workflow.
+Imports:
+    renv,
+    ggplot2,
+    dplyr,
+    tidyr,
+    patchwork,
+    ape

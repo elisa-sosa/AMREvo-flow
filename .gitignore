@@ -20,3 +20,8 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 /containers/images/
+/.r-bootstrap/
+/renv/library/
+/renv/staging/
+/renv/sandbox/
+/renv/local/

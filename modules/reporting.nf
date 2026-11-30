@@ -1,3 +1,23 @@
+process PREFLIGHT_R_REPORTING {
+    tag 'R-renv-PNG'
+    label 'r_plotting'
+    errorStrategy 'finish'
+    cache false
+
+    input:
+    path r_lock
+
+    output:
+    path 'r_reporting_ready.txt', emit: ready
+
+    shell:
+    '''
+    Rscript --vanilla "!{projectDir}/bin/check_reporting_runtime.R" \
+      --project "!{projectDir}" --session-output r_reporting_ready.txt
+    '''
+}
+
+
 process MULTIQC_COHORT {
     tag 'cohort-read-qc'
     label 'reporting'
@@ -16,14 +36,14 @@ process MULTIQC_COHORT {
     shell:
     '''
     set -euo pipefail
-    if ! find . -type f -name '*_fastqc.zip' -print -quit | grep -q .; then
+    if ! find -L . -type f -name '*_fastqc.zip' -print -quit | grep -q .; then
       mkdir multiqc_data
       printf '<!doctype html><html><body><h1>AMREvoFlow MultiQC</h1><p>No FastQC reports were produced in this run.</p></body></html>\n' \
         > multiqc_report.html
       printf 'No FastQC reports were produced.\n' > multiqc_data/README.txt
       exit 0
     fi
-    multiqc . --force --filename multiqc_report.html --outdir multiqc_output
+    multiqc . --module fastqc --force --filename multiqc_report.html --outdir multiqc_output
     mv multiqc_output/multiqc_report.html .
     mv multiqc_output/multiqc_data .
     '''
@@ -33,7 +53,6 @@ process MULTIQC_COHORT {
 process BUILD_REPORTS {
     tag "${run_id}"
     label 'reporting'
-    container params.reporting_image
     errorStrategy 'finish'
 
     input:
@@ -47,6 +66,7 @@ process BUILD_REPORTS {
     path 'report.done', emit: done
     path 'run_summary.txt', emit: summary
     path 'sample_status.tsv', emit: status
+    path 'software_versions.tsv', emit: versions
 
     shell:
     '''
@@ -55,8 +75,6 @@ process BUILD_REPORTS {
     for resolved in resolved??/*; do
       resolved_args+=(--resolved "$resolved")
     done
-    plot_flag=""
-    if [[ "!{params.render_plots}" != true ]]; then plot_flag="--no-plots"; fi
     build_reports.py \
       "${resolved_args[@]}" \
       --artifact-dir . \
@@ -64,10 +82,57 @@ process BUILD_REPORTS {
       --output-dir "!{results_root}/cohort/current" \
       --snapshot-dir "!{results_root}/cohort/snapshots/!{run_id}" \
       --run-id "!{run_id}" \
-      --configuration-base64 '!{configuration_b64}' \
-      ${plot_flag}
+      --configuration-base64 '!{configuration_b64}'
     cp "!{results_root}/cohort/current/run_summary.txt" run_summary.txt
     cp "!{results_root}/cohort/current/sample_status.tsv" sample_status.tsv
+    cp "!{results_root}/cohort/current/software_versions.tsv" software_versions.tsv
     touch report.done
+    '''
+}
+
+
+process PLOT_COHORT {
+    tag "${run_id}"
+    label 'r_plotting'
+    errorStrategy 'finish'
+
+    publishDir { "${results_root}/cohort/current" },
+        mode: 'copy', overwrite: true, pattern: 'plots'
+    publishDir { "${results_root}/cohort/snapshots/${run_id}" },
+        mode: 'copy', overwrite: true, pattern: 'plots'
+    publishDir { "${results_root}/cohort/current" },
+        mode: 'copy', overwrite: true, pattern: 'software_versions.tsv'
+    publishDir { "${results_root}/cohort/snapshots/${run_id}" },
+        mode: 'copy', overwrite: true, pattern: 'software_versions.tsv'
+    publishDir { "${results_root}/cohort/current/provenance" },
+        mode: 'copy', overwrite: true, pattern: 'r_reporting_session.txt'
+    publishDir { "${results_root}/cohort/snapshots/${run_id}/provenance" },
+        mode: 'copy', overwrite: true, pattern: 'r_reporting_session.txt'
+
+    input:
+    path sample_status, stageAs: 'tables/sample_status.tsv'
+    path software_versions, stageAs: 'tables/software_versions.tsv'
+    path r_lock
+    val results_root
+    val run_id
+
+    output:
+    path 'plots', emit: plots
+    path 'software_versions.tsv', emit: versions
+    path 'r_reporting_session.txt', emit: session
+
+    shell:
+    '''
+    Rscript --vanilla "!{projectDir}/bin/plot_cohort.R" \
+      --project "!{projectDir}" --status "!{sample_status}" \
+      --versions "!{software_versions}" --versions-output software_versions.tsv \
+      --output-dir plots --session-output r_reporting_session.txt \
+      --ont-min-bases "!{params.ont_min_bases}" \
+      --ont-min-n50 "!{params.ont_min_n50}" \
+      --ont-min-mean-q "!{params.ont_min_mean_q}" \
+      --assembly-min-completeness "!{params.assembly_min_completeness}" \
+      --assembly-pass-completeness "!{params.assembly_pass_completeness}" \
+      --assembly-pass-contamination "!{params.assembly_pass_contamination}" \
+      --assembly-max-contamination "!{params.assembly_max_contamination}"
     '''
 }

@@ -13,6 +13,11 @@ inputs and QC gates are satisfied.
 
 ## What it does
 
+Scientific PNGs are produced in R using a dedicated AMREvoFlow `renv.lock`.
+Python builds canonical tables/provenance and MultiQC uses its own container.
+See [reporting setup and recovery](docs/reporting-runtime.md) before the pilot;
+the old combined Python/matplotlib reporting image is no longer needed.
+
 ```text
 explicit manifests
   ├─ Illumina present ── facility record + FastQC/MultiQC ─┐
