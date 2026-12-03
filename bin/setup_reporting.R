@@ -16,7 +16,15 @@ if (!length(find.package("renv", quiet = TRUE)) || as.character(packageVersion("
 }
 options(repos = c(CRAN = "https://cloud.r-project.org"))
 if (getRversion() < "4.4" || getRversion() >= "4.5") stop("Use an R 4.4.x module for this lockfile")
-renv::restore(project = project, lockfile = file.path(project, "renv.lock"), prompt = FALSE)
+project_library <- renv::paths$library(project = project)
+dir.create(project_library, recursive = TRUE, showWarnings = FALSE)
+# Be explicit: setup can be launched from an R module that already has its own
+# site library. Without `library`, renv may compare and restore that active
+# library instead of materialising AMREvoFlow's isolated project library.
+renv::restore(project = project,
+              library = project_library,
+              lockfile = file.path(project, "renv.lock"),
+              prompt = FALSE)
 source(file.path(project, "bin", "reporting_helpers.R"))
 load_reporting_runtime(project)
 cat("REPORTING_RENV_OK\n")
