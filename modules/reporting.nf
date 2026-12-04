@@ -45,7 +45,10 @@ process MULTIQC_COHORT {
     fi
     multiqc . --module fastqc --force --filename multiqc_report.html --outdir multiqc_output
     mv multiqc_output/multiqc_report.html .
-    mv multiqc_output/multiqc_data .
+    multiqc_data_dir="$(find multiqc_output -mindepth 1 -maxdepth 1 \
+      -type d -name '*_data' -print -quit)"
+    test -n "${multiqc_data_dir}"
+    mv "${multiqc_data_dir}" multiqc_data
     '''
 }
 

@@ -25,5 +25,7 @@ if [[ ${1:-} != --skip-multiqc ]]; then
   apptainer exec --bind "$TEST_DIR:$TEST_DIR" "$MULTIQC_IMAGE" \
     multiqc "$TEST_DIR/fastqc" --module fastqc --force --outdir "$TEST_DIR/multiqc"
   test -s "$TEST_DIR/multiqc/multiqc_report.html"
+  find "$TEST_DIR/multiqc" -mindepth 1 -maxdepth 1 -type d -name '*_data' \
+    -print -quit | grep -q .
 fi
 echo REPORTING_PREFLIGHT_OK

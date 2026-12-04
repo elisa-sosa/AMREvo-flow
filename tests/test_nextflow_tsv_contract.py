@@ -28,6 +28,22 @@ class NextflowTsvContractTests(unittest.TestCase):
         config = (ROOT / "nextflow.config").read_text()
         self.assertEqual(config.count("overwrite = true"), 4)
 
+    def test_multiqc_normalises_versioned_data_directory(self) -> None:
+        module = (ROOT / "modules" / "reporting.nf").read_text()
+        self.assertIn("-type d -name '*_data' -print -quit", module)
+        self.assertIn('mv "${multiqc_data_dir}" multiqc_data', module)
+        self.assertNotIn("mv multiqc_output/multiqc_data", module)
+
+    def test_pipefail_tasks_do_not_use_head_for_first_line(self) -> None:
+        sources = [
+            ROOT / "modules" / "isolate.nf",
+            ROOT / "modules" / "sweep.nf",
+            ROOT / "bin" / "assess_illumina_qc.sh",
+        ]
+        for source in sources:
+            with self.subTest(source=source.name):
+                self.assertNotIn("| head -n 1", source.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

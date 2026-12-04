@@ -35,7 +35,7 @@ process SWEEP_ILLUMINA_QC {
       --ready-marker "${sample_id}.SWEEP_READY"
     {
       printf 'fastqc\t'
-      fastqc --version 2>&1 | head -n 1
+      fastqc --version 2>&1 | sed -n '1p'
       printf 'classification\tPROVISIONAL_GEMSWEEP\n'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.sweep.software_versions.txt"

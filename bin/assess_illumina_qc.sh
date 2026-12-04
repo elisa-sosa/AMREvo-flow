@@ -25,12 +25,12 @@ percentage=""
 if [[ -s $trim_metrics ]]; then
   percentage=$(sed -nE \
     's/.*Both Surviving:[[:space:]]*[0-9,]+[[:space:]]*\(([0-9.]+)%\).*/\1/ip' \
-    "$trim_metrics" | head -n 1)
+    "$trim_metrics" | sed -n '1p')
 fi
 if [[ -z $percentage && -s $trim_metrics ]]; then
   percentage=$(sed -nE \
     's/.*both[_ ]surviving([^0-9]*)([0-9.]+).*/\2/ip' \
-    "$trim_metrics" | head -n 1)
+    "$trim_metrics" | sed -n '1p')
 fi
 
 metric_flag=NOT_AVAILABLE

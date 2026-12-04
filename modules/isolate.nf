@@ -52,7 +52,7 @@ process ILLUMINA_QC {
 
     {
       printf 'fastqc\t'
-      fastqc --version 2>&1 | head -n 1
+      fastqc --version 2>&1 | sed -n '1p'
       printf 'facility_qc_status\t%s\n' "${facility_status:-accepted}"
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.illumina.software_versions.txt"
@@ -109,7 +109,7 @@ process ONT_QC {
 
     {
       printf 'nanoplot\t'
-      NanoPlot --version 2>&1 | head -n 1
+      NanoPlot --version 2>&1 | sed -n '1p'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.nanoplot.software_versions.txt"
     stage_status=$(tail -n 1 "${sample_id}.ont_qc.tsv" | cut -f3)
@@ -155,7 +155,7 @@ process UNICYCLER_HYBRID {
       "${sample_id}" > "${sample_id}.unicycler.stage.tsv"
     {
       printf 'unicycler\t'
-      unicycler --version 2>&1 | head -n 1
+      unicycler --version 2>&1 | sed -n '1p'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.unicycler.software_versions.txt"
     completion_state.sh create --record "${sample_id}.UNICYCLER_COMPLETE.json" \
@@ -197,7 +197,7 @@ process MEDAKA_POLISH {
       "${sample_id}" > "${sample_id}.medaka.stage.tsv"
     {
       printf 'medaka\t'
-      medaka --version 2>&1 | head -n 1 || true
+      medaka --version 2>&1 | sed -n '1p' || true
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.medaka.software_versions.txt"
     completion_state.sh create --record "${sample_id}.MEDAKA_COMPLETE.json" \
@@ -247,7 +247,7 @@ process BWA_MEM2_ALIGN {
       "${sample_id}" > "${sample_id}.bwa_mem2.stage.tsv"
     {
       printf 'bwa-mem2\t'
-      bwa-mem2 version 2>&1 | head -n 1 || true
+      bwa-mem2 version 2>&1 | sed -n '1p' || true
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.bwa_mem2.software_versions.txt"
     completion_state.sh create --record "${sample_id}.BWA_MEM2_COMPLETE.json" \
@@ -291,7 +291,7 @@ process POLYPOLISH {
       "${sample_id}" > "${sample_id}.polypolish.stage.tsv"
     {
       printf 'polypolish\t'
-      polypolish --version 2>&1 | head -n 1 || true
+      polypolish --version 2>&1 | sed -n '1p' || true
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.polypolish.software_versions.txt"
     completion_state.sh create --record "${sample_id}.POLYPOLISH_COMPLETE.json" \
@@ -334,7 +334,7 @@ process PYPOLCA {
       "${sample_id}" > "${sample_id}.pypolca.stage.tsv"
     {
       printf 'pypolca\t'
-      pypolca --version 2>&1 | head -n 1 || true
+      pypolca --version 2>&1 | sed -n '1p' || true
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.pypolca.software_versions.txt"
     completion_state.sh create --record "${sample_id}.PYPOLCA_COMPLETE.json" \
@@ -375,7 +375,7 @@ process QUAST_QC {
       "${sample_id}" > "${sample_id}.quast.stage.tsv"
     {
       printf 'quast\t'
-      quast.py --version 2>&1 | head -n 1
+      quast.py --version 2>&1 | sed -n '1p'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.quast.software_versions.txt"
     completion_state.sh create --record "${sample_id}.QUAST_COMPLETE.json" \
@@ -428,7 +428,7 @@ process CHECKM2_QC {
 
     {
       printf 'checkm2\t'
-      checkm2 --version 2>&1 | head -n 1 || true
+      checkm2 --version 2>&1 | sed -n '1p' || true
       printf 'database\t%s\n' '!{params.checkm2_db}'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.checkm2.software_versions.txt"
@@ -479,7 +479,7 @@ process GTDBTK_CLASSIFY {
 
     {
       printf 'gtdbtk\t'
-      gtdbtk --version 2>&1 | head -n 1
+      gtdbtk --version 2>&1 | sed -n '1p'
       printf 'database\t%s\n' '!{params.gtdbtk_db}'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.gtdbtk.software_versions.txt"
@@ -521,7 +521,7 @@ process MLST_ACHTMAN {
       "${sample_id}" > "${sample_id}.mlst.stage.tsv"
     {
       printf 'mlst\t'
-      mlst --version 2>&1 | head -n 1
+      mlst --version 2>&1 | sed -n '1p'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.mlst.software_versions.txt"
     completion_state.sh create --record "${sample_id}.MLST_ACHTMAN_COMPLETE.json" \
@@ -561,7 +561,7 @@ process AMRFINDERPLUS {
       "${sample_id}" > "${sample_id}.amrfinderplus.stage.tsv"
     {
       printf 'amrfinderplus\t'
-      amrfinder --version 2>&1 | head -n 1
+      amrfinder --version 2>&1 | sed -n '1p'
       amrfinder --database_version 2>&1 | sed 's/^/database\t/'
       printf 'retry_token\t%s\n' '!{meta.retry_token}'
     } > "${sample_id}.amrfinderplus.software_versions.txt"
@@ -600,7 +600,7 @@ process KTYPR {
     ktypr -i "!{assembly}" -o "${sample_id}.ktypr" -m 0 -f 30000 \
       -n "!{task.cpus}" -p "${sample_id}_" -ko 1
     result="$(find "${sample_id}.ktypr" -type f -name '*_ktypr.tsv' -print \
-      | LC_ALL=C sort | head -n 1)"
+      | LC_ALL=C sort | sed -n '1p')"
     test -n "${result}"
     test -s "${result}"
     cp "${result}" "${sample_id}.ktypr.tsv"
