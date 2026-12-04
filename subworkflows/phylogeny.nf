@@ -1,6 +1,11 @@
 include { PREPARE_PHYLOGENY; SNIPPY_CONTIGS; SNIPPY_CORE_GROUP; GUBBINS_GROUP; PLOT_PHYLOGENY } from '../modules/phylogeny'
 
 
+def phylogenyJobColumns() {
+    return ['group_id', 'scope', 'sample_id', 'assembly', 'reference', 'reference_sample_id']
+}
+
+
 workflow PHYLOGENY {
     take:
     sample_status
@@ -10,7 +15,7 @@ workflow PHYLOGENY {
     main:
     PREPARE_PHYLOGENY(sample_status, results_root)
     jobs = PREPARE_PHYLOGENY.out.jobs
-        .splitCsv(header: true, sep: '\t')
+        .splitCsv(header: phylogenyJobColumns(), skip: 1, sep: '\t')
         .map { row ->
             tuple(
                 row.group_id,

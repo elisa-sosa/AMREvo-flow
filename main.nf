@@ -63,6 +63,22 @@ def metadataFor(row, String branch) {
 }
 
 
+def resolvedSampleColumns() {
+    return [
+        'sample_id', 'patient_id', 'timepoint', 'material', 'agar_type',
+        'expect_illumina', 'expect_ont', 'active', 'illumina_r1_json',
+        'illumina_r2_json', 'trim_metrics_json', 'ont_fastq_json',
+        'source_runs_json', 'read_unit_ids_json', 'facility_qc_status',
+        'input_fingerprint', 'illumina_fingerprint', 'ont_fingerprint',
+        'parameter_hash', 'software_hash', 'run_id', 'retry_token',
+        'prior_status', 'status_before_retry', 'status', 'skip_complete',
+        'illumina_qc_override', 'ont_qc_override', 'assembly_qc_override',
+        'invalid_completion_reasons_json', 'fastq_validation',
+        'illumina_records_checked_json', 'ont_records_checked_json',
+    ]
+}
+
+
 workflow {
     if (params.help) {
         log.info '''
@@ -196,11 +212,14 @@ Example validation-only run:
         isolateRows = preparedFiles
             .filter { sampleClass, resolved -> sampleClass == 'isolate' }
             .map { sampleClass, resolved -> resolved }
-            .splitCsv(header: true, sep: '\t')
+            // Nextflow 25.04 can intermittently fail to infer a header from
+            // an NFS-hosted process output. The validator owns this schema,
+            // so provide it explicitly and skip the physical header row.
+            .splitCsv(header: resolvedSampleColumns(), skip: 1, sep: '\t')
         sweepRows = preparedFiles
             .filter { sampleClass, resolved -> sampleClass == 'sweep' }
             .map { sampleClass, resolved -> resolved }
-            .splitCsv(header: true, sep: '\t')
+            .splitCsv(header: resolvedSampleColumns(), skip: 1, sep: '\t')
 
         isolateIlluminaUnits = isolateRows
             .filter { row -> row.active == 'true' && row.skip_complete != 'true' && new groovy.json.JsonSlurper().parseText(row.illumina_r1_json) }
